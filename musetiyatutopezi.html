@@ -1,0 +1,2046 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Museチャットページ</title>
+    <style>
+      :root {
+        --bg: #ffffff;
+        --bg-soft: #f6f6f4;
+        --sidebar-bg: #f2f2ef;
+        --surface: #ffffff;
+        --border: #e3e3de;
+        --border-strong: #d4d4cd;
+        --text: #1d1d1a;
+        --text-soft: #5c5c55;
+        --text-faint: #8a8a80;
+        --accent: #0f766e;
+        --accent-hover: #0b5f58;
+        --accent-ink: #ffffff;
+        --accent-soft: #e6f4f1;
+        --user-bubble: #ececea;
+        --hover: #e9e9e4;
+        --active-chat: #e3e3dc;
+        --shadow: 0 8px 30px rgba(30, 30, 25, 0.10);
+        --composer-shadow: 0 2px 14px rgba(30, 30, 25, 0.08);
+        --danger: #b3261e;
+        --danger-bg: #fdf0ef;
+        --star: #d97706;
+      }
+      html[data-theme="dark"] {
+        --bg: #1b1b19;
+        --bg-soft: #22221f;
+        --sidebar-bg: #161615;
+        --surface: #242422;
+        --border: #33332f;
+        --border-strong: #45453f;
+        --text: #ececea;
+        --text-soft: #b3b3a9;
+        --text-faint: #82827a;
+        --accent: #2dd4bf;
+        --accent-hover: #5eead4;
+        --accent-ink: #0b2422;
+        --accent-soft: #123330;
+        --user-bubble: #2e2e2b;
+        --hover: #262624;
+        --active-chat: #2c2c29;
+        --shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+        --composer-shadow: 0 2px 14px rgba(0, 0, 0, 0.35);
+        --danger: #f28b82;
+        --danger-bg: #3a2320;
+        --star: #fbbf24;
+      }
+      @media (prefers-color-scheme: dark) {
+        html:not([data-theme="light"]) {
+          --bg: #1b1b19;
+          --bg-soft: #22221f;
+          --sidebar-bg: #161615;
+          --surface: #242422;
+          --border: #33332f;
+          --border-strong: #45453f;
+          --text: #ececea;
+          --text-soft: #b3b3a9;
+          --text-faint: #82827a;
+          --accent: #2dd4bf;
+          --accent-hover: #5eead4;
+          --accent-ink: #0b2422;
+          --accent-soft: #123330;
+          --user-bubble: #2e2e2b;
+          --hover: #262624;
+          --active-chat: #2c2c29;
+          --shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+          --composer-shadow: 0 2px 14px rgba(0, 0, 0, 0.35);
+          --danger: #f28b82;
+          --danger-bg: #3a2320;
+          --star: #fbbf24;
+        }
+      }
+
+      * { box-sizing: border-box; }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN",
+          "Hiragino Sans", "Yu Gothic UI", "Yu Gothic", "Noto Sans JP",
+          "Segoe UI", Meiryo, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        font-size: 16px;
+        line-height: 1.65;
+        -webkit-font-smoothing: antialiased;
+      }
+      button {
+        font: inherit; color: inherit; background: none; border: none;
+        cursor: pointer; min-height: 2.25rem; min-width: 2.25rem;
+      }
+      button:focus-visible, textarea:focus-visible, input:focus-visible, a:focus-visible {
+        outline: 2px solid var(--accent); outline-offset: 2px;
+      }
+      svg { display: block; flex: none; }
+      a { color: var(--accent); }
+
+      .app { display: flex; height: 100dvh; overflow: hidden; }
+
+      /* ---------- Sidebar ---------- */
+      .sidebar {
+        width: 17.5rem; flex: none;
+        background: var(--sidebar-bg);
+        border-right: 1px solid var(--border);
+        display: flex; flex-direction: column;
+        padding: 0.75rem; gap: 0.5rem; z-index: 30;
+      }
+      .sidebar-head { display: flex; align-items: center; gap: 0.5rem; padding: 0.25rem 0.25rem 0.5rem; }
+      .brand { display: flex; align-items: center; gap: 0.55rem; font-weight: 700; font-size: 1.05rem; letter-spacing: 0.01em; }
+      .brand-mark {
+        width: 1.75rem; height: 1.75rem; border-radius: 0.5rem;
+        background: var(--accent); color: var(--accent-ink);
+        display: grid; place-items: center;
+      }
+      .sidebar .sidebar-close { margin-left: auto; display: none; }
+      .new-chat-btn {
+        display: flex; align-items: center; gap: 0.55rem;
+        width: 100%; padding: 0.55rem 0.7rem;
+        border: 1px solid var(--border-strong); border-radius: 0.65rem;
+        background: var(--surface); font-weight: 600; font-size: 0.92rem; text-align: left;
+      }
+      .new-chat-btn:hover { background: var(--hover); }
+      .chat-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 0.15rem; margin-top: 0.35rem; }
+      .chat-list-label { font-size: 0.72rem; font-weight: 700; color: var(--text-faint); letter-spacing: 0.08em; padding: 0.4rem 0.6rem 0.2rem; }
+      .chat-item {
+        display: flex; align-items: center; gap: 0.4rem;
+        width: 100%; padding: 0.5rem 0.6rem; border-radius: 0.55rem;
+        font-size: 0.9rem; text-align: left; min-height: 2.5rem; cursor: pointer;
+      }
+      .chat-item:hover { background: var(--hover); }
+      .chat-item.active { background: var(--active-chat); font-weight: 600; }
+      .chat-item .title { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .chat-item .del {
+        min-width: 2rem; min-height: 2rem; border-radius: 0.4rem;
+        display: none; place-items: center; color: var(--text-faint);
+      }
+      .chat-item:hover .del, .chat-item.active .del { display: grid; }
+      .chat-item .del:hover { color: var(--danger); }
+      .sidebar-foot { border-top: 1px solid var(--border); padding-top: 0.6rem; display: flex; flex-direction: column; gap: 0.15rem; }
+      .foot-btn {
+        display: flex; align-items: center; gap: 0.55rem;
+        width: 100%; padding: 0.5rem 0.6rem; border-radius: 0.55rem;
+        font-size: 0.88rem; color: var(--text-soft); text-align: left;
+      }
+      .foot-btn:hover { background: var(--hover); color: var(--text); }
+      .foot-btn .key-dot { margin-left: auto; font-size: 0.7rem; font-weight: 700; padding: 0.1rem 0.5rem; border-radius: 999px; background: var(--hover); color: var(--text-faint); }
+      .foot-btn .key-dot.on { background: var(--accent-soft); color: var(--accent); }
+      .scrim { display: none; }
+
+      /* ---------- Main ---------- */
+      .main { flex: 1; display: flex; flex-direction: column; min-width: 0; background: var(--bg); }
+      .topbar {
+        display: none; align-items: center; gap: 0.4rem;
+        padding: 0.45rem 0.6rem; border-bottom: 1px solid var(--border);
+      }
+      .topbar .t { font-weight: 700; font-size: 0.98rem; }
+      .topbar .spacer { flex: 1; }
+      .icon-btn { border-radius: 0.55rem; display: grid; place-items: center; color: var(--text-soft); }
+      .icon-btn:hover { background: var(--hover); color: var(--text); }
+
+      .scroll-area { flex: 1; overflow-y: auto; overscroll-behavior: contain; position: relative; }
+      .thread { max-width: 46rem; margin: 0 auto; padding: 1.5rem 1.25rem 2rem; display: flex; flex-direction: column; gap: 1.6rem; }
+
+      /* Empty state */
+      .empty { margin: auto; text-align: center; padding: 2rem 1.25rem; max-width: 34rem; }
+      .empty .mark {
+        width: 3.25rem; height: 3.25rem; border-radius: 1rem; margin: 0 auto 1.1rem;
+        background: var(--accent); color: var(--accent-ink); display: grid; place-items: center;
+      }
+      .empty h1 { font-size: 1.55rem; margin: 0 0 0.5rem; font-weight: 700; letter-spacing: 0.01em; }
+      .empty p { color: var(--text-soft); margin: 0 0 1.6rem; font-size: 0.95rem; }
+      .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; }
+      .chip {
+        border: 1px solid var(--border-strong); border-radius: 999px;
+        padding: 0.5rem 0.95rem; font-size: 0.88rem; background: var(--surface); min-height: 2.5rem;
+      }
+      .chip:hover { background: var(--hover); border-color: var(--text-faint); }
+
+      /* Messages */
+      .msg { display: flex; gap: 0.8rem; }
+      .msg .avatar {
+        width: 1.9rem; height: 1.9rem; border-radius: 50%; flex: none;
+        display: grid; place-items: center; margin-top: 0.1rem;
+      }
+      .msg.assistant .avatar { background: var(--accent); color: var(--accent-ink); }
+      .msg.error .avatar { background: var(--danger-bg); color: var(--danger); }
+      .msg.user { flex-direction: row-reverse; }
+      .msg .body { min-width: 0; max-width: 100%; flex: 1; }
+      .msg.user .body { max-width: 82%; flex: none; display: flex; flex-direction: column; align-items: flex-end; }
+      .msg .who { font-size: 0.8rem; font-weight: 700; color: var(--text-soft); margin-bottom: 0.25rem; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+      .msg .time { font-weight: 400; color: var(--text-faint); font-size: 0.72rem; }
+      .msg .model-name { font-weight: 400; color: var(--text-faint); font-size: 0.72rem; }
+      .msg.user .bubble {
+        background: var(--user-bubble); border-radius: 1.1rem;
+        padding: 0.65rem 1rem; white-space: pre-wrap; word-break: break-word;
+      }
+      .msg.assistant .content { white-space: pre-wrap; word-break: break-word; padding-top: 0.15rem; }
+      .msg.error .content {
+        white-space: pre-wrap; word-break: break-word;
+        background: var(--danger-bg); border-radius: 0.8rem; padding: 0.7rem 0.95rem; font-size: 0.93rem;
+      }
+      .msg .actions { display: flex; gap: 0.15rem; margin-top: 0.35rem; opacity: 0; transition: opacity 0.15s; }
+      .msg:hover .actions, .msg:focus-within .actions { opacity: 1; }
+      .msg .actions button {
+        min-width: 2rem; min-height: 2rem; border-radius: 0.45rem;
+        display: grid; place-items: center; color: var(--text-faint); font-size: 0.78rem; padding: 0 0.45rem;
+      }
+      .msg .actions button:hover { background: var(--hover); color: var(--text); }
+      .retry-btn {
+        margin-top: 0.5rem; border: 1px solid var(--border-strong); background: var(--surface);
+        border-radius: 999px; padding: 0.35rem 0.9rem; font-size: 0.85rem; font-weight: 600; min-height: 2.25rem;
+      }
+      .retry-btn:hover { background: var(--hover); }
+
+      /* Typing indicator */
+      .typing { display: inline-flex; gap: 0.3rem; padding: 0.55rem 0.2rem; }
+      .typing span { width: 0.45rem; height: 0.45rem; border-radius: 50%; background: var(--text-faint); animation: blink 1.2s infinite; }
+      .typing span:nth-child(2) { animation-delay: 0.18s; }
+      .typing span:nth-child(3) { animation-delay: 0.36s; }
+      @keyframes blink { 0%, 80%, 100% { opacity: 0.25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-2px); } }
+      @media (prefers-reduced-motion: reduce) {
+        .typing span { animation: none; opacity: 0.6; }
+        * { scroll-behavior: auto !important; }
+      }
+
+      .to-bottom {
+        position: absolute; right: 1.1rem; bottom: 1rem; z-index: 5;
+        width: 2.5rem; height: 2.5rem; border-radius: 50%;
+        background: var(--surface); border: 1px solid var(--border-strong);
+        box-shadow: var(--shadow); display: none; place-items: center; color: var(--text-soft);
+      }
+      .to-bottom.show { display: grid; }
+
+      /* ---------- Composer ---------- */
+      .composer-wrap { padding: 0.35rem 1rem calc(0.7rem + env(safe-area-inset-bottom)); background: var(--bg); }
+      .composer-inner { max-width: 46rem; margin: 0 auto; }
+      .model-bar { display: flex; align-items: center; gap: 0.5rem; padding: 0.15rem 0.15rem 0.5rem; }
+      .model-pill {
+        display: inline-flex; align-items: center; gap: 0.45rem;
+        border: 1px solid var(--border-strong); background: var(--surface);
+        border-radius: 999px; padding: 0.35rem 0.8rem; font-size: 0.86rem; font-weight: 600;
+        max-width: 100%; min-height: 2.25rem;
+      }
+      .model-pill:hover { background: var(--hover); }
+      .model-pill .mp-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .route-badge { font-size: 0.68rem; font-weight: 700; padding: 0.12rem 0.5rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
+      .route-badge.key { background: var(--hover); color: var(--text-soft); }
+      .composer {
+        display: flex; align-items: flex-end; gap: 0.4rem;
+        background: var(--surface); border: 1px solid var(--border-strong);
+        border-radius: 1.4rem; padding: 0.45rem 0.45rem 0.45rem 1rem;
+        box-shadow: var(--composer-shadow);
+      }
+      .composer:focus-within { border-color: var(--text-faint); }
+      .composer textarea {
+        flex: 1; border: none; resize: none; background: none; color: var(--text);
+        font: inherit; font-size: 1rem; line-height: 1.55;
+        max-height: 11rem; padding: 0.45rem 0; outline: none; min-height: 1.55rem;
+      }
+      .composer textarea::placeholder { color: var(--text-faint); }
+      .send-btn {
+        width: 2.5rem; height: 2.5rem; border-radius: 50%; flex: none;
+        background: var(--accent); color: var(--accent-ink);
+        display: grid; place-items: center; transition: background 0.15s, opacity 0.15s;
+      }
+      .send-btn:hover:not(:disabled) { background: var(--accent-hover); }
+      .send-btn:disabled { opacity: 0.35; cursor: default; }
+      .send-btn.stop { background: var(--danger); color: #fff; opacity: 1; }
+      .composer-note { text-align: center; font-size: 0.75rem; color: var(--text-faint); margin: 0.55rem 0 0; }
+      .composer-note b { color: var(--text-soft); font-weight: 600; }
+
+      /* ---------- Modals (model picker / settings) ---------- */
+      .modal-backdrop {
+        position: fixed; inset: 0; background: rgba(10, 10, 8, 0.45);
+        display: none; z-index: 50; align-items: flex-end; justify-content: center;
+      }
+      .modal-backdrop.open { display: flex; }
+      .modal {
+        background: var(--bg); width: 100%; max-width: 38rem; max-height: 86dvh;
+        border-radius: 1.1rem 1.1rem 0 0; display: flex; flex-direction: column;
+        box-shadow: var(--shadow); animation: sheet-up 0.2s ease;
+      }
+      @keyframes sheet-up { from { transform: translateY(12px); opacity: 0.5; } to { transform: translateY(0); opacity: 1; } }
+      @media (min-width: 761px) {
+        .modal-backdrop { align-items: center; padding: 1.5rem; }
+        .modal { border-radius: 1.1rem; }
+      }
+      .modal-head {
+        display: flex; align-items: center; gap: 0.5rem;
+        padding: 1rem 1.1rem 0.6rem;
+      }
+      .modal-head h2 { font-size: 1.05rem; margin: 0; flex: 1; }
+      .modal-body { overflow-y: auto; padding: 0.4rem 1.1rem 1.1rem; }
+      .search-box {
+        display: flex; align-items: center; gap: 0.5rem;
+        border: 1px solid var(--border-strong); border-radius: 0.7rem;
+        padding: 0 0.7rem; background: var(--surface); margin: 0.3rem 0 0.6rem;
+      }
+      .search-box input {
+        flex: 1; border: none; background: none; color: var(--text);
+        font: inherit; font-size: 0.95rem; padding: 0.55rem 0; outline: none; min-height: 2.5rem;
+      }
+      .picker-tabs { display: flex; gap: 0.3rem; background: var(--hover); border-radius: 0.85rem; padding: 0.3rem; margin: 0.35rem 0 0.5rem; }
+      .picker-tab {
+        flex: 1; border-radius: 0.6rem; padding: 0.5rem 0.4rem; min-height: 3.1rem;
+        font-weight: 700; font-size: 0.93rem; color: var(--text-soft);
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.05rem;
+      }
+      .picker-tab .tab-sub { font-size: 0.7rem; font-weight: 600; color: var(--text-faint); text-align: center; }
+      .picker-tab.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 6px rgba(30, 30, 25, 0.14); }
+      .picker-tab.active .tab-sub { color: var(--accent); }
+      .group-label { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.07em; color: var(--text-faint); padding: 0.85rem 0.3rem 0.3rem; }
+      .model-row {
+        display: flex; align-items: center; gap: 0.6rem; width: 100%;
+        padding: 0.55rem 0.6rem; border-radius: 0.65rem; text-align: left; min-height: 3rem;
+      }
+      .model-row:hover { background: var(--hover); }
+      .model-row.selected { background: var(--accent-soft); }
+      .model-row .m-main { flex: 1; min-width: 0; }
+      .model-row .m-name { font-weight: 600; font-size: 0.93rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .model-row .m-id { font-size: 0.72rem; color: var(--text-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      .model-row .check { color: var(--accent); visibility: hidden; }
+      .model-row.selected .check { visibility: visible; }
+      .star-btn { min-width: 2.25rem; min-height: 2.25rem; border-radius: 0.5rem; display: grid; place-items: center; color: var(--text-faint); }
+      .star-btn:hover { background: var(--hover); }
+      .star-btn.faved { color: var(--star); }
+      .no-results { color: var(--text-faint); text-align: center; padding: 1.4rem 0; font-size: 0.9rem; }
+      .custom-row { display: flex; gap: 0.5rem; margin-top: 0.4rem; }
+      .custom-row input {
+        flex: 1; border: 1px solid var(--border-strong); border-radius: 0.7rem;
+        background: var(--surface); color: var(--text); font: inherit; font-size: 0.9rem;
+        padding: 0.55rem 0.8rem; min-height: 2.6rem; min-width: 0;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      }
+      .primary-btn {
+        background: var(--accent); color: var(--accent-ink); font-weight: 700;
+        border-radius: 0.7rem; padding: 0.55rem 1.1rem; min-height: 2.6rem; white-space: nowrap;
+      }
+      .primary-btn:hover { background: var(--accent-hover); }
+      .ghost-btn {
+        border: 1px solid var(--border-strong); background: var(--surface);
+        border-radius: 0.7rem; padding: 0.55rem 1rem; min-height: 2.6rem; font-weight: 600; white-space: nowrap;
+      }
+      .ghost-btn:hover { background: var(--hover); }
+      .ghost-btn.danger { color: var(--danger); }
+      .field-label { font-size: 0.85rem; font-weight: 700; margin: 1rem 0 0.35rem; }
+      .field-note { font-size: 0.82rem; color: var(--text-soft); margin: 0.35rem 0 0; }
+      .key-input {
+        width: 100%; border: 1px solid var(--border-strong); border-radius: 0.7rem;
+        background: var(--surface); color: var(--text); font: inherit; font-size: 0.92rem;
+        padding: 0.6rem 0.8rem; min-height: 2.75rem;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      }
+      .btn-row { display: flex; gap: 0.5rem; margin-top: 0.7rem; flex-wrap: wrap; }
+      .status-line { font-size: 0.85rem; margin-top: 0.6rem; color: var(--text-soft); }
+      .status-line .ok { color: var(--accent); font-weight: 700; }
+
+      /* Connection test results */
+      .test-list { display: flex; flex-direction: column; gap: 0.4rem; margin-top: 0.7rem; }
+      .test-list:empty { display: none; }
+      .test-row {
+        display: flex; gap: 0.55rem; align-items: flex-start;
+        border: 1px solid var(--border); border-radius: 0.7rem;
+        padding: 0.55rem 0.7rem; background: var(--bg-soft); font-size: 0.85rem;
+      }
+      .test-row .t-badge { font-weight: 700; flex: none; font-size: 0.78rem; padding: 0.08rem 0.5rem; border-radius: 999px; margin-top: 0.1rem; }
+      .test-row.ok .t-badge { background: var(--accent-soft); color: var(--accent); }
+      .test-row.fail .t-badge { background: var(--danger-bg); color: var(--danger); }
+      .test-row.run .t-badge { background: var(--hover); color: var(--text-soft); }
+      .test-row .t-main { flex: 1; min-width: 0; }
+      .test-row .t-name { font-weight: 700; }
+      .test-row .t-detail { color: var(--text-soft); word-break: break-word; white-space: pre-wrap; font-size: 0.8rem; }
+
+      /* Browser-local model (WebLLM) download box */
+      .route-badge.local { background: var(--user-bubble); color: var(--text-soft); }
+      .dl-box {
+        border: 1px solid var(--border); border-radius: 0.8rem;
+        padding: 0.85rem 0.95rem; margin-top: 0.9rem; background: var(--bg-soft);
+      }
+      .dl-box .dl-title { font-weight: 700; font-size: 0.92rem; margin: 0 0 0.25rem; }
+      .dl-box .dl-desc { font-size: 0.83rem; color: var(--text-soft); margin: 0; }
+      .dl-bar { height: 0.55rem; border-radius: 999px; background: var(--hover); overflow: hidden; margin: 0.65rem 0 0.2rem; display: none; }
+      .dl-bar.show { display: block; }
+      .dl-fill { height: 100%; width: 0%; background: var(--accent); border-radius: 999px; transition: width 0.25s ease; }
+      .dl-status { font-size: 0.8rem; color: var(--text-soft); margin: 0.35rem 0 0; white-space: pre-wrap; word-break: break-word; }
+      .dl-status:empty { display: none; }
+      .load-note { font-size: 0.82rem; color: var(--text-faint); padding: 0.35rem 0.2rem 0; word-break: break-word; }
+
+      .toast {
+        position: fixed; left: 50%; bottom: 6.5rem; transform: translateX(-50%) translateY(8px);
+        background: var(--text); color: var(--bg); font-size: 0.85rem; font-weight: 600;
+        padding: 0.55rem 1rem; border-radius: 999px; opacity: 0; pointer-events: none;
+        transition: opacity 0.2s, transform 0.2s; z-index: 80; box-shadow: var(--shadow);
+        max-width: min(92vw, 34rem); text-align: center;
+      }
+      .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+      /* ---------- Mobile ---------- */
+      @media (max-width: 760px) {
+        .sidebar {
+          position: fixed; inset: 0 auto 0 0; width: min(18.5rem, 84vw);
+          display: none; box-shadow: var(--shadow);
+        }
+        .sidebar.open { display: flex; animation: slide-in 0.22s ease; }
+        @keyframes slide-in { from { transform: translateX(-6%); opacity: 0.4; } to { transform: translateX(0); opacity: 1; } }
+        .sidebar .sidebar-close { display: grid; }
+        .scrim.show { display: block; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 20; }
+        .topbar { display: flex; }
+        .thread { padding: 1.1rem 1rem 1.6rem; gap: 1.3rem; }
+        .msg.user .body { max-width: 88%; }
+        .msg .actions { opacity: 1; }
+        .composer-wrap { padding-left: 0.6rem; padding-right: 0.6rem; }
+        .empty h1 { font-size: 1.35rem; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <!-- Sidebar -->
+      <aside class="sidebar" id="sidebar" aria-label="チャット一覧">
+        <div class="sidebar-head">
+          <div class="brand">
+            <span class="brand-mark" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/></svg>
+            </span>
+            Muse
+          </div>
+          <button class="icon-btn sidebar-close" id="sidebarClose" aria-label="サイドバーを閉じる">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <button class="new-chat-btn" id="newChatBtn">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          新しいチャット
+        </button>
+
+        <nav class="chat-list" id="chatList" aria-label="履歴">
+          <div class="chat-list-label">履歴</div>
+        </nav>
+
+        <div class="sidebar-foot">
+          <button class="foot-btn" id="settingsBtn">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.2a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.2a1.7 1.7 0 0 0-1.4 1z"/></svg>
+            APIキー設定
+            <span class="key-dot" id="keyDot">キー未設定</span>
+          </button>
+          <button class="foot-btn" id="downloadBtn">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+            このページをHTMLで保存
+          </button>
+          <button class="foot-btn" id="themeBtn">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg>
+            <span id="themeLabel">ダークモードに切り替え</span>
+          </button>
+        </div>
+      </aside>
+      <div class="scrim" id="scrim"></div>
+
+      <!-- Main -->
+      <div class="main">
+        <div class="topbar">
+          <button class="icon-btn" id="menuBtn" aria-label="サイドバーを開く">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          </button>
+          <span class="t">Muse</span>
+          <span class="spacer"></span>
+          <button class="icon-btn" id="settingsBtnMobile" aria-label="APIキー設定">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.2a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.2a1.7 1.7 0 0 0-1.4 1z"/></svg>
+          </button>
+          <button class="icon-btn" id="newChatBtnMobile" aria-label="新しいチャット">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+          </button>
+        </div>
+
+        <div class="scroll-area" id="scrollArea">
+          <div class="thread" id="thread"></div>
+          <button class="to-bottom" id="toBottom" aria-label="一番下へスクロール">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14m0 0 6-6m-6 6-6-6"/></svg>
+          </button>
+        </div>
+
+        <div class="composer-wrap">
+          <div class="composer-inner">
+            <div class="model-bar">
+              <button class="model-pill" id="modelPill" aria-haspopup="dialog">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 7v10l9 5 9-5V7l-9-5z"/><path d="M12 22V12"/><path d="m3 7 9 5 9-5"/></svg>
+                <span class="mp-name" id="modelPillName">OpenAI Fast</span>
+                <span class="route-badge" id="modelPillBadge">キー不要</span>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+            </div>
+            <form class="composer" id="composerForm">
+              <textarea id="input" rows="1" placeholder="メッセージを入力…" aria-label="メッセージを入力"></textarea>
+              <button type="submit" class="send-btn" id="sendBtn" aria-label="送信" disabled>
+                <svg id="sendIcon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m0 0-6 6m6-6 6 6"/></svg>
+                <svg id="stopIcon" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" style="display:none"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
+              </button>
+            </form>
+            <p class="composer-note" id="statusNote">Enterで送信 / Shift+Enterで改行</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Model picker -->
+    <div class="modal-backdrop" id="pickerBackdrop">
+      <div class="modal" role="dialog" aria-modal="true" aria-label="モデルを選択">
+        <div class="modal-head">
+          <h2>モデルを選択</h2>
+          <button class="icon-btn" id="pickerClose" aria-label="閉じる">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="search-box">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="search" id="modelSearch" placeholder="モデルを検索（名前・ID）" aria-label="モデルを検索" />
+          </div>
+          <div class="picker-tabs" role="tablist" aria-label="モデルの種類">
+            <button type="button" class="picker-tab active" id="tabApi" role="tab" aria-selected="true">通常チャット<span class="tab-sub">Pollinations / OpenRouter（通信して回答）</span></button>
+            <button type="button" class="picker-tab" id="tabLocal" role="tab" aria-selected="false">ブラウザ内蔵（WebLLM）<span class="tab-sub">端末のGPUで実行・外部通信なし</span></button>
+          </div>
+          <div id="modelGroups"></div>
+          <div id="customWrap">
+            <div class="group-label">カスタム（OpenRouterのモデルIDを直接指定）</div>
+            <div class="custom-row">
+              <input type="text" id="customModelInput" placeholder="例: anthropic/claude-sonnet-4" aria-label="カスタムモデルID" />
+              <button class="primary-btn" id="customModelBtn">使う</button>
+            </div>
+          </div>
+          <div class="dl-box" id="dlBox" style="display:none">
+            <p class="dl-title" id="dlTitle">ブラウザ内蔵モデル</p>
+            <p class="dl-desc" id="dlDesc"></p>
+            <div class="dl-bar" id="dlBar"><div class="dl-fill" id="dlFill"></div></div>
+            <p class="dl-status" id="dlStatus"></p>
+            <div class="btn-row">
+              <button class="primary-btn" id="dlStartBtn">ダウンロードして読み込む</button>
+              <button class="ghost-btn danger" id="dlDeleteBtn">保存データを削除</button>
+            </div>
+          </div>
+          <p class="field-note" id="pickerNote">「通常チャット」は Pollinations / OpenRouter 経由で通信して答えるモデルです。「キー不要」はAPIキーがなくてもすぐ話せます。OpenRouterのモデルは無料のものを中心に集めていて、使うにはOpenRouterのAPIキー（設定から貼り付け）が必要です。</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings -->
+    <div class="modal-backdrop" id="settingsBackdrop">
+      <div class="modal" role="dialog" aria-modal="true" aria-label="APIキー設定">
+        <div class="modal-head">
+          <h2>APIキー設定</h2>
+          <button class="icon-btn" id="settingsClose" aria-label="閉じる">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <div class="modal-body">
+          <p class="field-label" style="margin-top:0.2rem">Pollinations（キー不要）</p>
+          <p class="field-note">APIキーがなくても、モデル「OpenAI Fast」を選べばそのままチャットできます。送信は text.pollinations.ai へのGET方式で行います。無料ですが、同じIPアドレスからの連続送信には間隔制限（レート制限）があり、混雑時は不安定になることがあります。直接接続できない環境（ローカルファイルとして開いた場合など）では、予備として公開プロキシ（allorigins）経由に自動で切り替えることがあります。その場合は会話文が第三者サーバーを経由し、使ったことが画面に表示されます。プロキシ自体も不安定なため、失敗しても不思議ではありません。</p>
+          <p class="field-label">Pollinations APIキー（任意）</p>
+          <input type="password" class="key-input" id="pollinationsKeyInput" placeholder="sk_…（enter.pollinations.ai で取得）" autocomplete="off" spellcheck="false" aria-label="Pollinations APIキー" />
+          <div class="btn-row">
+            <button class="primary-btn" id="savePollinationsKeyBtn">キーを保存</button>
+            <button class="ghost-btn danger" id="deletePollinationsKeyBtn">キーを削除</button>
+          </div>
+          <p class="status-line" id="pollinationsKeyStatus"></p>
+          <p class="field-note">キーを保存すると、新API（gen.pollinations.ai）経由で送信します。新APIで失敗した場合は、キーなしのGET経路に自動で切り替えます。キーはこのブラウザのローカル保存（localStorage）にだけ保持されます。</p>
+
+          <p class="field-label">接続テスト（診断）</p>
+          <p class="field-note">Pollinationsへの直接接続、予備プロキシ（allorigins）、OpenRouter、ブラウザ内蔵モデル用CDN（jsdelivr）への到達性を順番にテストします。「Load failed」のような通信エラーが続くときは、結果をコピーして報告すると原因の切り分けに使えます。</p>
+          <div class="btn-row">
+            <button class="primary-btn" id="connTestBtn">接続テストを実行</button>
+            <button class="ghost-btn" id="connTestCopyBtn" style="display:none">結果をコピー</button>
+          </div>
+          <div class="test-list" id="connTestList" aria-live="polite"></div>
+
+          <p class="field-label">ブラウザ内蔵モデル（WebLLM）</p>
+          <p class="field-note">モデル本体をこのブラウザにダウンロードして、端末のGPU（WebGPU）で動かします。APIキーもアカウント登録も不要で、ダウンロード後はオフラインでも動き、会話内容が外部に送信されることもありません。初回はモデルごとに約0.4〜4.6GBのダウンロードが必要です。対応ブラウザは最新のChrome / Edgeなど。iPhoneのSafariはWebGPU対応が限られていて、動かない場合があります。モデルのダウンロードと削除は、モデル選択画面の「ダウンロードして読み込む」から行えます。</p>
+          <p class="status-line" id="localStatus"></p>
+
+          <p class="field-label">OpenRouter APIキー</p>
+          <input type="password" class="key-input" id="apiKeyInput" placeholder="sk-or-v1-…" autocomplete="off" spellcheck="false" aria-label="OpenRouter APIキー" />
+          <div class="btn-row">
+            <button class="primary-btn" id="saveKeyBtn">キーを保存</button>
+            <button class="ghost-btn danger" id="deleteKeyBtn">キーを削除</button>
+          </div>
+          <p class="status-line" id="keyStatus"></p>
+          <p class="field-note">キーはこのファイルには書き込まれず、このブラウザのローカル保存（localStorage）にだけ保持されます。キーは <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">openrouter.ai/keys</a> で無料で作れます（無料モデルだけ使うなら課金不要）。キーがない間も、Pollinationsのモデルではそのまま話せます。</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        /* ================= Model catalog =================
+           route: "pollinations" = no key needed / "openrouter" = needs user's key
+                  "webllm" = runs on-device via WebLLM (WebGPU), downloaded once */
+        var MODELS = [
+          { id: "openai-fast", name: "OpenAI Fast", brand: "Pollinations（キー不要）", route: "pollinations" },
+
+          { id: "Qwen2.5-0.5B-Instruct-q4f16_1-MLC", name: "Qwen2.5 0.5B（最軽量）", brand: "ブラウザ内蔵（WebLLM）", route: "webllm", size: "0.4GB" },
+          { id: "Qwen3-0.6B-q4f16_1-MLC", name: "Qwen3 0.6B", brand: "ブラウザ内蔵（WebLLM）", route: "webllm", size: "0.6GB" },
+          { id: "Llama-3.2-1B-Instruct-q4f16_1-MLC", name: "Llama 3.2 1B", brand: "ブラウザ内蔵（WebLLM）", route: "webllm", size: "0.8GB" },
+          { id: "Qwen2.5-1.5B-Instruct-q4f16_1-MLC", name: "Qwen2.5 1.5B", brand: "ブラウザ内蔵（WebLLM）", route: "webllm", size: "1.1GB" },
+          { id: "SmolLM2-1.7B-Instruct-q4f16_1-MLC", name: "SmolLM2 1.7B", brand: "ブラウザ内蔵（WebLLM）", route: "webllm", size: "1.2GB" },
+          { id: "Qwen3-1.7B-q4f16_1-MLC", name: "Qwen3 1.7B", brand: "ブラウザ内蔵（WebLLM）", route: "webllm", size: "1.3GB" },
+          { id: "gemma-2-2b-jpn-it-q4f16_1-MLC", name: "Gemma 2 2B（日本語）", brand: "ブラウザ内蔵（WebLLM）", route: "webllm", size: "1.6GB" },
+          { id: "gemma-2-2b-it-q4f16_1-MLC", name: "Gemma 2 2B", brand: "ブラウザ内蔵（WebLLM）", route: "webllm", size: "1.6GB" },
+          { id: "Qwen2.5-3B-Instruct-q4f16_1-MLC", name: "Qwen2.5 3B", brand: "ブラウザ内蔵（WebLLM）", route: "webllm", size: "1.9GB" },
+          { id: "Llama-3.2-3B-Instruct-q4f16_1-MLC", name: "Llama 3.2 3B", brand: "ブラウザ内蔵（WebLLM）", route: "webllm", size: "2.0GB" },
+          { id: "Phi-3.5-mini-instruct-q4f16_1-MLC", name: "Phi 3.5 mini 3.8B", brand: "ブラウザ内蔵（WebLLM）", route: "webllm", size: "2.2GB" },
+          { id: "Qwen3-4B-q4f16_1-MLC", name: "Qwen3 4B", brand: "ブラウザ内蔵（WebLLM）", route: "webllm", size: "2.5GB" },
+          { id: "Qwen2.5-7B-Instruct-q4f16_1-MLC", name: "Qwen2.5 7B", brand: "ブラウザ内蔵（WebLLM）", route: "webllm", size: "4.3GB" },
+          { id: "DeepSeek-R1-Distill-Qwen-7B-q4f16_1-MLC", name: "DeepSeek R1 Distill 7B（推論）", brand: "ブラウザ内蔵（WebLLM）", route: "webllm", size: "4.3GB" },
+          { id: "Mistral-7B-Instruct-v0.3-q4f16_1-MLC", name: "Mistral 7B", brand: "ブラウザ内蔵（WebLLM）", route: "webllm", size: "4.3GB" },
+          { id: "Llama-3.1-8B-Instruct-q4f16_1-MLC", name: "Llama 3.1 8B", brand: "ブラウザ内蔵（WebLLM）", route: "webllm", size: "4.6GB" },
+
+          { id: "meta-llama/llama-3.3-70b-instruct:free", name: "Llama 3.3 70B", brand: "Meta", route: "openrouter" },
+          { id: "meta-llama/llama-4-maverick:free", name: "Llama 4 Maverick", brand: "Meta", route: "openrouter" },
+          { id: "meta-llama/llama-4-scout:free", name: "Llama 4 Scout", brand: "Meta", route: "openrouter" },
+
+          { id: "deepseek/deepseek-r1:free", name: "DeepSeek R1", brand: "DeepSeek", route: "openrouter" },
+          { id: "deepseek/deepseek-r1-0528:free", name: "DeepSeek R1 (0528)", brand: "DeepSeek", route: "openrouter" },
+          { id: "deepseek/deepseek-chat-v3-0324:free", name: "DeepSeek V3 (0324)", brand: "DeepSeek", route: "openrouter" },
+          { id: "deepseek/deepseek-r1-distill-llama-70b:free", name: "R1 Distill Llama 70B", brand: "DeepSeek", route: "openrouter" },
+
+          { id: "qwen/qwen3-235b-a22b:free", name: "Qwen3 235B", brand: "Qwen", route: "openrouter" },
+          { id: "qwen/qwen3-32b:free", name: "Qwen3 32B", brand: "Qwen", route: "openrouter" },
+          { id: "qwen/qwen3-14b:free", name: "Qwen3 14B", brand: "Qwen", route: "openrouter" },
+          { id: "qwen/qwen3-8b:free", name: "Qwen3 8B", brand: "Qwen", route: "openrouter" },
+          { id: "qwen/qwq-32b:free", name: "QwQ 32B（推論）", brand: "Qwen", route: "openrouter" },
+          { id: "qwen/qwen-2.5-coder-32b-instruct:free", name: "Qwen2.5 Coder 32B", brand: "Qwen", route: "openrouter" },
+
+          { id: "google/gemma-3-27b-it:free", name: "Gemma 3 27B", brand: "Google", route: "openrouter" },
+          { id: "google/gemma-3-12b-it:free", name: "Gemma 3 12B", brand: "Google", route: "openrouter" },
+          { id: "google/gemma-3-4b-it:free", name: "Gemma 3 4B", brand: "Google", route: "openrouter" },
+          { id: "google/gemini-2.0-flash-exp:free", name: "Gemini 2.0 Flash Exp", brand: "Google", route: "openrouter" },
+
+          { id: "mistralai/mistral-small-3.1-24b-instruct:free", name: "Mistral Small 3.1 24B", brand: "Mistral", route: "openrouter" },
+          { id: "mistralai/mistral-nemo:free", name: "Mistral Nemo 12B", brand: "Mistral", route: "openrouter" },
+          { id: "mistralai/mistral-7b-instruct:free", name: "Mistral 7B", brand: "Mistral", route: "openrouter" },
+          { id: "mistralai/devstral-small-2505:free", name: "Devstral Small（コード）", brand: "Mistral", route: "openrouter" },
+
+          { id: "nvidia/llama-3.1-nemotron-ultra-253b-v1:free", name: "Nemotron Ultra 253B", brand: "NVIDIA", route: "openrouter" },
+          { id: "nvidia/llama-3.3-nemotron-super-49b-v1:free", name: "Nemotron Super 49B", brand: "NVIDIA", route: "openrouter" },
+
+          { id: "openai/gpt-oss-120b:free", name: "GPT-OSS 120B", brand: "OpenAI", route: "openrouter" },
+          { id: "openai/gpt-oss-20b:free", name: "GPT-OSS 20B", brand: "OpenAI", route: "openrouter" },
+
+          { id: "moonshotai/kimi-k2:free", name: "Kimi K2", brand: "その他", route: "openrouter" },
+          { id: "z-ai/glm-4.5-air:free", name: "GLM 4.5 Air", brand: "その他", route: "openrouter" },
+          { id: "microsoft/mai-ds-r1:free", name: "MAI-DS-R1", brand: "その他", route: "openrouter" },
+          { id: "tngtech/deepseek-r1t2-chimera:free", name: "R1T2 Chimera", brand: "その他", route: "openrouter" },
+          { id: "openrouter/free", name: "Free Router（自動選択）", brand: "その他", route: "openrouter" }
+        ];
+        var BRAND_ORDER = ["Pollinations（キー不要）", "ブラウザ内蔵（WebLLM）", "Meta", "DeepSeek", "Qwen", "Google", "Mistral", "NVIDIA", "OpenAI", "その他", "カスタム"];
+
+        function modelKey(m) { return m.route + ":" + m.id; }
+        function findModel(route, id) {
+          for (var i = 0; i < MODELS.length; i++) if (MODELS[i].route === route && MODELS[i].id === id) return MODELS[i];
+          if (route === "openrouter" && id) return { id: id, name: id.split("/").pop(), brand: "カスタム", route: "openrouter", custom: true };
+          return MODELS[0];
+        }
+
+        /* ================= Settings (localStorage only) ================= */
+        var LS_KEY = "muse-chat-page.settings.v1";
+        var settings = {
+          orKey: "",
+          pollinationsKey: "",
+          route: "pollinations",
+          modelId: "openai-fast",
+          favorites: [],   // modelKeys
+          recents: [],     // modelKeys, most recent first
+          theme: ""
+        };
+        try {
+          var raw = window.localStorage.getItem(LS_KEY);
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            for (var k in settings) if (parsed[k] !== undefined) settings[k] = parsed[k];
+          }
+        } catch (e) {}
+        function saveSettings() {
+          try { window.localStorage.setItem(LS_KEY, JSON.stringify(settings)); } catch (e) {}
+        }
+        if (settings.theme) document.documentElement.setAttribute("data-theme", settings.theme);
+
+        function currentModel() { return findModel(settings.route, settings.modelId); }
+
+        /* ================= DOM refs ================= */
+        var thread = document.getElementById("thread");
+        var scrollArea = document.getElementById("scrollArea");
+        var toBottom = document.getElementById("toBottom");
+        var input = document.getElementById("input");
+        var form = document.getElementById("composerForm");
+        var sendBtn = document.getElementById("sendBtn");
+        var sendIcon = document.getElementById("sendIcon");
+        var stopIcon = document.getElementById("stopIcon");
+        var chatList = document.getElementById("chatList");
+        var sidebar = document.getElementById("sidebar");
+        var scrim = document.getElementById("scrim");
+        var toast = document.getElementById("toast");
+        var statusNote = document.getElementById("statusNote");
+        var modelPillName = document.getElementById("modelPillName");
+        var modelPillBadge = document.getElementById("modelPillBadge");
+        var keyDot = document.getElementById("keyDot");
+
+        /* ================= Chat state (in-memory) ================= */
+        var chats = [];
+        var activeId = null;
+        var chatSeq = 0;
+        var generating = false;
+        var abortCtl = null;
+
+        var SUGGESTIONS = ["こんにちは！自己紹介して", "今日の予定の立て方を教えて", "面白い数学のパズルを出して", "短い物語を作って"];
+
+        function nowTime() {
+          var d = new Date();
+          var m = d.getMinutes();
+          return d.getHours() + ":" + (m < 10 ? "0" + m : m);
+        }
+        function activeChat() {
+          for (var i = 0; i < chats.length; i++) if (chats[i].id === activeId) return chats[i];
+          return null;
+        }
+        function showToast(msg) {
+          toast.textContent = msg;
+          toast.classList.add("show");
+          clearTimeout(showToast._t);
+          showToast._t = setTimeout(function () { toast.classList.remove("show"); }, 2400);
+        }
+        function starSvg(size) {
+          return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/></svg>';
+        }
+
+        /* ================= Sidebar ================= */
+        function renderChatList() {
+          var label = chatList.querySelector(".chat-list-label");
+          chatList.innerHTML = "";
+          chatList.appendChild(label);
+          chats.forEach(function (c) {
+            var item = document.createElement("div");
+            item.className = "chat-item" + (c.id === activeId ? " active" : "");
+            item.setAttribute("role", "button");
+            item.setAttribute("tabindex", "0");
+            var title = document.createElement("span");
+            title.className = "title";
+            title.textContent = c.title;
+            var del = document.createElement("button");
+            del.type = "button";
+            del.className = "del";
+            del.setAttribute("aria-label", "このチャットを削除");
+            del.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m2 0v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V6"/></svg>';
+            del.addEventListener("click", function (e) { e.stopPropagation(); deleteChat(c.id); });
+            item.appendChild(title);
+            item.appendChild(del);
+            var activate = function () { switchChat(c.id); closeSidebarMobile(); };
+            item.addEventListener("click", activate);
+            item.addEventListener("keydown", function (e) {
+              if (e.key === "Enter" || e.key === " ") { e.preventDefault(); activate(); }
+            });
+            chatList.appendChild(item);
+          });
+        }
+
+        /* ================= Thread rendering ================= */
+        function renderEmpty() {
+          thread.innerHTML = "";
+          var wrap = document.createElement("div");
+          wrap.className = "empty";
+          var mark = document.createElement("div");
+          mark.className = "mark";
+          mark.setAttribute("aria-hidden", "true");
+          mark.innerHTML = starSvg(26);
+          var h = document.createElement("h1");
+          h.textContent = "何か聞いてみよう";
+          var p = document.createElement("p");
+          p.textContent = "下のモデルボタンから好きなモデルを選んで、そのまま話しかけてください。キー不要のモデルなら、設定なしですぐに返事が返ってきます。";
+          var chips = document.createElement("div");
+          chips.className = "chips";
+          SUGGESTIONS.forEach(function (s) {
+            var b = document.createElement("button");
+            b.type = "button";
+            b.className = "chip";
+            b.textContent = s;
+            b.addEventListener("click", function () {
+              input.value = s;
+              autoGrow(); updateSend(); sendCurrent();
+            });
+            chips.appendChild(b);
+          });
+          wrap.appendChild(mark); wrap.appendChild(h); wrap.appendChild(p); wrap.appendChild(chips);
+          thread.appendChild(wrap);
+        }
+
+        function fallbackCopy(text) {
+          var ta = document.createElement("textarea");
+          ta.value = text;
+          ta.style.position = "fixed"; ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand("copy"); } catch (e) {}
+          document.body.removeChild(ta);
+        }
+        function copyText(text) {
+          var done = function () { showToast("コピーしました"); };
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); });
+          } else { fallbackCopy(text); done(); }
+        }
+
+        function messageEl(msg) {
+          var row = document.createElement("div");
+          row.className = "msg " + msg.role;
+          if (msg.role !== "user") {
+            var av = document.createElement("div");
+            av.className = "avatar";
+            av.setAttribute("aria-hidden", "true");
+            av.innerHTML = msg.role === "error"
+              ? '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 8v5m0 3.5v.5"/><circle cx="12" cy="12" r="9.2"/></svg>'
+              : starSvg(15);
+            row.appendChild(av);
+          }
+          var body = document.createElement("div");
+          body.className = "body";
+          var who = document.createElement("div");
+          who.className = "who";
+          var name = document.createElement("span");
+          name.textContent = msg.role === "user" ? "あなた" : (msg.role === "error" ? "エラー" : "Muse");
+          who.appendChild(name);
+          if (msg.role === "assistant" && msg.model) {
+            var mn = document.createElement("span");
+            mn.className = "model-name";
+            mn.textContent = msg.model;
+            who.appendChild(mn);
+          }
+          var time = document.createElement("span");
+          time.className = "time";
+          time.textContent = msg.time;
+          who.appendChild(time);
+          body.appendChild(who);
+
+          if (msg.role === "user") {
+            var bubble = document.createElement("div");
+            bubble.className = "bubble";
+            bubble.textContent = msg.text;
+            body.appendChild(bubble);
+          } else {
+            var content = document.createElement("div");
+            content.className = "content";
+            content.textContent = msg.text;
+            body.appendChild(content);
+          }
+
+          if (msg.role === "error") {
+            var retry = document.createElement("button");
+            retry.type = "button";
+            retry.className = "retry-btn";
+            retry.textContent = "再送信する";
+            retry.addEventListener("click", function () { retryLast(); });
+            body.appendChild(retry);
+          } else {
+            var bar = document.createElement("div");
+            bar.className = "actions";
+            var copy = document.createElement("button");
+            copy.type = "button";
+            copy.setAttribute("aria-label", "メッセージをコピー");
+            copy.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+            copy.addEventListener("click", function () { copyText(msg.text); });
+            bar.appendChild(copy);
+            body.appendChild(bar);
+          }
+          row.appendChild(body);
+          return row;
+        }
+
+        function renderThread() {
+          var chat = activeChat();
+          thread.innerHTML = "";
+          if (!chat || chat.messages.length === 0) renderEmpty();
+          else chat.messages.forEach(function (m) { thread.appendChild(messageEl(m)); });
+          scrollToBottom(false);
+        }
+
+        /* ================= Scroll ================= */
+        function isNearBottom() {
+          return scrollArea.scrollHeight - scrollArea.scrollTop - scrollArea.clientHeight < 140;
+        }
+        function scrollToBottom(smooth) {
+          scrollArea.scrollTo({ top: scrollArea.scrollHeight, behavior: smooth ? "smooth" : "auto" });
+          toBottom.classList.remove("show");
+        }
+        scrollArea.addEventListener("scroll", function () {
+          toBottom.classList.toggle("show", !isNearBottom());
+        });
+        toBottom.addEventListener("click", function () { scrollToBottom(true); });
+
+        /* ================= Chat operations ================= */
+        function newChat() {
+          if (generating) stopGeneration();
+          chatSeq++;
+          var c = { id: "c" + chatSeq + "-" + Date.now(), title: "新しいチャット", messages: [] };
+          chats.unshift(c);
+          activeId = c.id;
+          renderChatList();
+          renderThread();
+          input.focus();
+        }
+        function switchChat(id) {
+          if (id === activeId) return;
+          if (generating) stopGeneration();
+          activeId = id;
+          renderChatList();
+          renderThread();
+        }
+        function deleteChat(id) {
+          if (generating && activeId === id) stopGeneration();
+          chats = chats.filter(function (c) { return c.id !== id; });
+          if (activeId === id) {
+            if (chats.length) activeId = chats[0].id;
+            else { newChat(); return; }
+          }
+          renderChatList();
+          renderThread();
+          showToast("チャットを削除しました");
+        }
+
+        /* ================= Model selection UI ================= */
+        var pickerBackdrop = document.getElementById("pickerBackdrop");
+        var modelGroups = document.getElementById("modelGroups");
+        var modelSearch = document.getElementById("modelSearch");
+
+        /* Picker tabs: "api" = 通常チャット (Pollinations / OpenRouter),
+           "webllm" = ブラウザ内蔵モデル. The two kinds are never mixed
+           in one list; the tab decides which list is shown. */
+        var pickerTab = "api";
+        var tabApiBtn = document.getElementById("tabApi");
+        var tabLocalBtn = document.getElementById("tabLocal");
+        var customWrap = document.getElementById("customWrap");
+        var pickerNote = document.getElementById("pickerNote");
+        function modelKind(m) { return m.route === "webllm" ? "webllm" : "api"; }
+        function syncPickerTabs() {
+          tabApiBtn.classList.toggle("active", pickerTab === "api");
+          tabApiBtn.setAttribute("aria-selected", pickerTab === "api" ? "true" : "false");
+          tabLocalBtn.classList.toggle("active", pickerTab === "webllm");
+          tabLocalBtn.setAttribute("aria-selected", pickerTab === "webllm" ? "true" : "false");
+          customWrap.style.display = pickerTab === "api" ? "" : "none";
+          pickerNote.textContent = pickerTab === "api"
+            ? "「通常チャット」は Pollinations / OpenRouter 経由で通信して答えるモデルです。「キー不要」はAPIキーがなくてもすぐ話せます。OpenRouterのモデルは無料のものを中心に集めていて、使うにはOpenRouterのAPIキー（設定から貼り付け）が必要です。"
+            : "「ブラウザ内蔵」はモデル本体をこの端末にダウンロードしてGPU（WebGPU）で動かすモデルです。アカウントもAPIキーも不要で、ダウンロード後はオフラインでも動き、会話が外部に送られることもありません。モデルを選ぶと、下の欄からダウンロードできます。";
+        }
+        function setPickerTab(kind) {
+          pickerTab = kind;
+          syncPickerTabs();
+          renderModelGroups();
+          syncDlBox();
+        }
+        tabApiBtn.addEventListener("click", function () { setPickerTab("api"); });
+        tabLocalBtn.addEventListener("click", function () { setPickerTab("webllm"); });
+
+        function syncModelPill() {
+          var m = currentModel();
+          modelPillName.textContent = m.name;
+          if (m.route === "pollinations") {
+            modelPillBadge.textContent = settings.pollinationsKey ? "通常・Pollinationsキー" : "通常・キー不要";
+            modelPillBadge.className = "route-badge";
+          } else if (m.route === "webllm") {
+            modelPillBadge.textContent = webllm.loadedId === m.id ? "内蔵・読込済" : "ブラウザ内蔵";
+            modelPillBadge.className = "route-badge local";
+          } else {
+            modelPillBadge.textContent = settings.orKey ? "通常・OpenRouter" : "通常・キー未設定";
+            modelPillBadge.className = "route-badge key";
+          }
+          updateStatusNote();
+        }
+        function updateStatusNote() {
+          var m = currentModel();
+          if (m.route === "pollinations") {
+            statusNote.innerHTML = settings.pollinationsKey
+              ? "<b>Pollinations</b>（保存したキーで新API）経由で送信します。Enterで送信 / Shift+Enterで改行"
+              : "<b>Pollinations</b> 経由で送信します（キー不要・無料）。混雑時はレート制限で少し待つ場合があります。Enterで送信 / Shift+Enterで改行";
+          } else if (m.route === "webllm") {
+            if (!webgpuSupported()) {
+              statusNote.innerHTML = "このブラウザは <b>WebGPU</b> に対応していないため、ブラウザ内蔵モデルは使えません（最新のChrome / Edgeなどで開いてください）。キー不要の「OpenAI Fast」なら今すぐ話せます。";
+            } else if (webllm.loadedId === m.id) {
+              statusNote.innerHTML = "<b>ブラウザ内蔵モデル</b>をこの端末で実行中（外部送信なし・オフライン可）。Enterで送信 / Shift+Enterで改行";
+            } else if (webllm.loadingId === m.id) {
+              statusNote.innerHTML = "<b>ブラウザ内蔵モデル</b>を読み込み中です…";
+            } else {
+              statusNote.innerHTML = "<b>ブラウザ内蔵モデル</b>：初回送信時にモデル本体（約" + m.size + "）をダウンロードします。モデル選択画面から先に読み込むこともできます。";
+            }
+          } else if (settings.orKey) {
+            statusNote.innerHTML = "<b>OpenRouter</b> 経由で送信します。Enterで送信 / Shift+Enterで改行";
+          } else {
+            statusNote.innerHTML = "このモデルには <b>OpenRouterのAPIキー</b> が必要です。設定（⚙）から貼ってください。キー不要の「OpenAI Fast」なら今すぐ話せます。";
+          }
+        }
+        function syncKeyDot() {
+          if (settings.orKey) { keyDot.textContent = "キー保存済み"; keyDot.className = "key-dot on"; }
+          else { keyDot.textContent = "キー未設定"; keyDot.className = "key-dot"; }
+        }
+
+        function touchRecent(m) {
+          var key = modelKey(m);
+          settings.recents = settings.recents.filter(function (x) { return x !== key; });
+          settings.recents.unshift(key);
+          settings.recents = settings.recents.slice(0, 6);
+          saveSettings();
+        }
+        function selectModel(m, silent) {
+          settings.route = m.route;
+          settings.modelId = m.id;
+          pickerTab = modelKind(m);
+          touchRecent(m);
+          saveSettings();
+          syncModelPill();
+          syncDlBox();
+          if (!silent) showToast("モデルを「" + m.name + "」に切り替えました");
+          if (m.route === "openrouter" && !settings.orKey) {
+            showToast("OpenRouterのキーが必要です。設定を開きます");
+            openSettings();
+          }
+        }
+        function toggleFav(key, ev) {
+          if (ev) ev.stopPropagation();
+          var i = settings.favorites.indexOf(key);
+          if (i >= 0) settings.favorites.splice(i, 1);
+          else settings.favorites.push(key);
+          saveSettings();
+          renderModelGroups();
+        }
+
+        function modelRow(m) {
+          var key = modelKey(m);
+          var row = document.createElement("button");
+          row.type = "button";
+          var cur = currentModel();
+          row.className = "model-row" + (cur.route === m.route && cur.id === m.id ? " selected" : "");
+          var main = document.createElement("span");
+          main.className = "m-main";
+          var nm = document.createElement("span");
+          nm.className = "m-name";
+          nm.textContent = m.name;
+          var idEl = document.createElement("span");
+          idEl.className = "m-id";
+          idEl.textContent = m.route === "pollinations" ? "text.pollinations.ai ・ キー不要"
+            : m.route === "webllm" ? "ダウンロード約" + m.size + " ・ 端末のGPUで実行"
+            : m.id;
+          main.appendChild(nm);
+          main.appendChild(document.createElement("br"));
+          main.appendChild(idEl);
+          var badge = document.createElement("span");
+          badge.className = "route-badge" + (m.route === "openrouter" ? " key" : m.route === "webllm" ? " local" : "");
+          badge.textContent = m.route === "pollinations" ? "キー不要" : m.route === "webllm" ? "内蔵" : "無料枠";
+          var star = document.createElement("span");
+          star.className = "star-btn" + (settings.favorites.indexOf(key) >= 0 ? " faved" : "");
+          star.setAttribute("role", "button");
+          star.setAttribute("aria-label", "お気に入り切替");
+          var faved = settings.favorites.indexOf(key) >= 0;
+          star.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="' + (faved ? "currentColor" : "none") + '" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.5 14.9 9l6.1.8-4.5 4.2 1.2 6L12 17l-5.7 3 1.2-6L3 9.8 9.1 9z"/></svg>';
+          star.addEventListener("click", function (e) { toggleFav(key, e); });
+          var check = document.createElement("span");
+          check.className = "check";
+          check.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+          row.appendChild(main);
+          row.appendChild(badge);
+          row.appendChild(star);
+          row.appendChild(check);
+          row.addEventListener("click", function () {
+            selectModel(m);
+            closePicker();
+          });
+          return row;
+        }
+
+        function renderModelGroups() {
+          var q = (modelSearch.value || "").trim().toLowerCase();
+          var match = function (m) {
+            if (!q) return true;
+            return (m.name + " " + m.id + " " + m.brand).toLowerCase().indexOf(q) >= 0;
+          };
+          modelGroups.innerHTML = "";
+          var any = false;
+
+          function section(label, list) {
+            var items = list.filter(match).filter(function (m) { return modelKind(m) === pickerTab; });
+            if (!items.length) return;
+            any = true;
+            var gl = document.createElement("div");
+            gl.className = "group-label";
+            gl.textContent = label;
+            modelGroups.appendChild(gl);
+            items.forEach(function (m) { modelGroups.appendChild(modelRow(m)); });
+          }
+
+          if (!q) {
+            var favModels = settings.favorites.map(function (key) {
+              var parts = key.split(/:(.+)/);
+              return findModel(parts[0], parts[1]);
+            }).filter(function (m) { return !!m; });
+            section("お気に入り", favModels);
+            var recentModels = settings.recents.map(function (key) {
+              var parts = key.split(/:(.+)/);
+              return findModel(parts[0], parts[1]);
+            }).filter(function (m) { return !!m; });
+            section("最近使ったモデル", recentModels);
+          }
+          BRAND_ORDER.forEach(function (brand) {
+            section(brand, MODELS.filter(function (m) { return m.brand === brand; }));
+          });
+          if (!any) {
+            var none = document.createElement("div");
+            none.className = "no-results";
+            none.textContent = "一致するモデルがありません。下のカスタム欄にモデルIDを直接入力しても使えます。";
+            modelGroups.appendChild(none);
+          }
+        }
+
+        function openPicker() {
+          pickerTab = modelKind(currentModel());
+          syncPickerTabs();
+          renderModelGroups();
+          syncDlBox();
+          pickerBackdrop.classList.add("open");
+          setTimeout(function () { modelSearch.focus(); }, 30);
+        }
+        function closePicker() { pickerBackdrop.classList.remove("open"); }
+        document.getElementById("modelPill").addEventListener("click", openPicker);
+        document.getElementById("pickerClose").addEventListener("click", closePicker);
+        pickerBackdrop.addEventListener("click", function (e) { if (e.target === pickerBackdrop) closePicker(); });
+        modelSearch.addEventListener("input", renderModelGroups);
+        document.getElementById("customModelBtn").addEventListener("click", function () {
+          var v = document.getElementById("customModelInput").value.trim();
+          if (!v) { showToast("モデルIDを入力してください"); return; }
+          selectModel({ id: v, name: v.split("/").pop(), brand: "カスタム", route: "openrouter", custom: true });
+          document.getElementById("customModelInput").value = "";
+          closePicker();
+        });
+
+        /* ================= Settings ================= */
+        var settingsBackdrop = document.getElementById("settingsBackdrop");
+        var apiKeyInput = document.getElementById("apiKeyInput");
+        var keyStatus = document.getElementById("keyStatus");
+        function syncKeyStatus() {
+          if (settings.orKey) {
+            keyStatus.innerHTML = '状態: <span class="ok">キーが保存されています</span>（このブラウザのローカル保存のみ）';
+            apiKeyInput.placeholder = "保存済み（変更する場合だけ貼り直してください）";
+          } else {
+            keyStatus.textContent = "状態: キーは未設定です。Pollinationsのモデルはキーなしで使えます。";
+            apiKeyInput.placeholder = "sk-or-v1-…";
+          }
+          syncKeyDot();
+          syncModelPill();
+        }
+        var pollinationsKeyInput = document.getElementById("pollinationsKeyInput");
+        var pollinationsKeyStatus = document.getElementById("pollinationsKeyStatus");
+        function syncPollinationsKeyStatus() {
+          if (settings.pollinationsKey) {
+            pollinationsKeyStatus.innerHTML = '状態: <span class="ok">キーが保存されています</span>（新API gen.pollinations.ai 経由で送信します）';
+            pollinationsKeyInput.placeholder = "保存済み（変更する場合だけ貼り直してください）";
+          } else {
+            pollinationsKeyStatus.textContent = "状態: キーは未設定です。キーなしのGET経路で送信します。";
+            pollinationsKeyInput.placeholder = "sk_…（enter.pollinations.ai で取得）";
+          }
+          syncModelPill();
+        }
+        function openSettings() {
+          apiKeyInput.value = "";
+          pollinationsKeyInput.value = "";
+          syncKeyStatus();
+          syncPollinationsKeyStatus();
+          syncLocalStatus();
+          settingsBackdrop.classList.add("open");
+        }
+        function closeSettings() { settingsBackdrop.classList.remove("open"); }
+        document.getElementById("settingsBtn").addEventListener("click", function () { openSettings(); closeSidebarMobile(); });
+        document.getElementById("settingsBtnMobile").addEventListener("click", openSettings);
+        document.getElementById("settingsClose").addEventListener("click", closeSettings);
+        settingsBackdrop.addEventListener("click", function (e) { if (e.target === settingsBackdrop) closeSettings(); });
+        document.getElementById("saveKeyBtn").addEventListener("click", function () {
+          var v = apiKeyInput.value.trim();
+          if (!v) { showToast("キーが入力されていません"); return; }
+          settings.orKey = v;
+          saveSettings();
+          apiKeyInput.value = "";
+          syncKeyStatus();
+          showToast("APIキーを保存しました（このブラウザのみ）");
+        });
+        document.getElementById("deleteKeyBtn").addEventListener("click", function () {
+          settings.orKey = "";
+          saveSettings();
+          apiKeyInput.value = "";
+          syncKeyStatus();
+          showToast("APIキーを削除しました");
+        });
+        document.getElementById("savePollinationsKeyBtn").addEventListener("click", function () {
+          var v = pollinationsKeyInput.value.trim();
+          if (!v) { showToast("キーが入力されていません"); return; }
+          settings.pollinationsKey = v;
+          saveSettings();
+          pollinationsKeyInput.value = "";
+          syncPollinationsKeyStatus();
+          showToast("Pollinationsのキーを保存しました（このブラウザのみ）");
+        });
+        document.getElementById("deletePollinationsKeyBtn").addEventListener("click", function () {
+          settings.pollinationsKey = "";
+          saveSettings();
+          pollinationsKeyInput.value = "";
+          syncPollinationsKeyStatus();
+          showToast("Pollinationsのキーを削除しました");
+        });
+
+        /* ================= Connection test (diagnostics) =================
+           "Load failed" is a bare TypeError with no HTTP status, so the
+           only way to narrow it down is to probe each route separately:
+           direct, proxy fallback, OpenRouter, and the WebLLM CDN. The
+           plain-text report can be copied and sent back as-is. */
+        var connTestBtn = document.getElementById("connTestBtn");
+        var connTestCopyBtn = document.getElementById("connTestCopyBtn");
+        var connTestList = document.getElementById("connTestList");
+        var connTestReport = "";
+        var connTesting = false;
+
+        function connRow(name) {
+          var row = document.createElement("div");
+          row.className = "test-row run";
+          var badge = document.createElement("span");
+          badge.className = "t-badge";
+          badge.textContent = "実行中";
+          var main = document.createElement("div");
+          main.className = "t-main";
+          var nm = document.createElement("div");
+          nm.className = "t-name";
+          nm.textContent = name;
+          var dt = document.createElement("div");
+          dt.className = "t-detail";
+          dt.textContent = "テストしています…";
+          main.appendChild(nm);
+          main.appendChild(dt);
+          row.appendChild(badge);
+          row.appendChild(main);
+          connTestList.appendChild(row);
+          return { row: row, badge: badge, detail: dt };
+        }
+        function connFinish(ui, name, ok, detail) {
+          ui.row.className = "test-row " + (ok ? "ok" : "fail");
+          ui.badge.textContent = ok ? "成功" : "失敗";
+          ui.detail.textContent = detail;
+          connTestReport += (ok ? "○ " : "× ") + name + ": " + detail + "\n";
+        }
+        function getTextChecked(url, timeoutMs) {
+          return timedFetch(url, { method: "GET" }, undefined, timeoutMs).then(function (r) {
+            if (!r.ok) {
+              var e = new Error("HTTP " + r.status);
+              e.status = r.status;
+              throw e;
+            }
+            return r.text();
+          });
+        }
+        function runConnTest() {
+          if (connTesting) return;
+          connTesting = true;
+          connTestBtn.disabled = true;
+          connTestCopyBtn.style.display = "none";
+          connTestList.innerHTML = "";
+          connTestReport = "【接続テスト結果】\n日時: " + new Date().toLocaleString("ja-JP") + "\n" +
+            "ページの開き方: " + (location.protocol === "file:"
+              ? "ローカルファイル（file://）※Safariでは外部へのfetchが制限されることがあります"
+              : location.protocol + "//" + location.host) + "\n" +
+            "ブラウザ: " + navigator.userAgent + "\n\n";
+
+          var directUrl = "https://text.pollinations.ai/" + encodeURIComponent("ping") + "?model=openai-fast";
+          var steps = [
+            { name: "Pollinations 直接GET", run: function () { return fetchText(directUrl, undefined, 30000); } },
+            { name: "予備プロキシ（allorigins）経由", run: function () { return fetchText(ALLORIGINS_RAW + encodeURIComponent(directUrl), undefined, 45000); } },
+            { name: "OpenRouter 疎通", run: function () { return getTextChecked("https://openrouter.ai/api/v1/models", 30000); } },
+            { name: "WebLLM用CDN（jsdelivr）", run: function () { return getTextChecked("https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.79/package.json", 30000); } }
+          ];
+          var chain = Promise.resolve();
+          steps.forEach(function (step) {
+            chain = chain.then(function () {
+              var ui = connRow(step.name);
+              var t0 = Date.now();
+              return step.run().then(function (body) {
+                var ms = Date.now() - t0;
+                connFinish(ui, step.name, true, "到達できました（" + ms + "ms" + (body ? "・応答 " + body.length + " 文字" : "") + "）");
+              }).catch(function (e) {
+                var ms = Date.now() - t0;
+                var d = (e && e.status) ? "HTTP " + e.status + " が返りました（サーバー自体には到達しています）" : errDetail(e);
+                connFinish(ui, step.name, false, d + "（" + ms + "ms）");
+              });
+            });
+          });
+          chain.then(function () {
+            connTesting = false;
+            connTestBtn.disabled = false;
+            connTestCopyBtn.style.display = "";
+            showToast("接続テストが完了しました");
+          });
+        }
+        connTestBtn.addEventListener("click", runConnTest);
+        connTestCopyBtn.addEventListener("click", function () {
+          if (connTestReport) copyText(connTestReport);
+        });
+
+        /* ================= Browser-local model download box (picker) ================= */
+        var dlBox = document.getElementById("dlBox");
+        var dlTitle = document.getElementById("dlTitle");
+        var dlDesc = document.getElementById("dlDesc");
+        var dlBar = document.getElementById("dlBar");
+        var dlFill = document.getElementById("dlFill");
+        var dlStatus = document.getElementById("dlStatus");
+        var dlStartBtn = document.getElementById("dlStartBtn");
+        var dlDeleteBtn = document.getElementById("dlDeleteBtn");
+
+        function syncDlBox() {
+          var m = currentModel();
+          if (m.route !== "webllm") { dlBox.style.display = "none"; return; }
+          dlBox.style.display = "";
+          dlTitle.textContent = m.name + "（ブラウザ内蔵）";
+          dlStatus.textContent = "";
+          dlBar.classList.remove("show");
+          if (!webgpuSupported()) {
+            dlDesc.textContent = "このブラウザは WebGPU に対応していないため、このモデルは実行できません。最新の Chrome / Edge などで開いてください（iPhoneのSafariは対応が限られます）。";
+            dlStartBtn.disabled = true;
+          } else if (webllm.loadedId === m.id) {
+            dlDesc.textContent = "読み込み済みです。そのままメッセージを送信できます。";
+            dlStartBtn.disabled = true;
+            dlStartBtn.textContent = "読み込み済み";
+          } else if (webllm.loadingId === m.id) {
+            dlDesc.textContent = "読み込み中です…（下のバーに進捗が出ます）";
+            dlStartBtn.disabled = true;
+            dlStartBtn.textContent = "ダウンロードして読み込む";
+          } else {
+            dlDesc.textContent = "初回はモデル本体（約" + m.size + "）をこのブラウザにダウンロードします。2回目以降は保存データから読み込むので速くなり、ダウンロード後はオフラインでも動きます。";
+            dlStartBtn.disabled = false;
+            dlStartBtn.textContent = "ダウンロードして読み込む";
+          }
+        }
+        function setDlProgress(pct, text) {
+          if (currentModel().route !== "webllm") return;
+          dlBar.classList.add("show");
+          dlFill.style.width = pct + "%";
+          if (text) dlStatus.textContent = text;
+          if (pct >= 100) dlBar.classList.remove("show");
+        }
+        dlStartBtn.addEventListener("click", function () {
+          var m = currentModel();
+          if (m.route !== "webllm") return;
+          if (!webgpuSupported()) { showToast("このブラウザはWebGPUに対応していません"); return; }
+          dlStartBtn.disabled = true;
+          setDlProgress(0, "読み込みを開始しています…");
+          ensureWebllmEngine(m, function (pct, text) { setDlProgress(pct, text); }).then(function () {
+            setDlProgress(100, "読み込み完了。そのままメッセージを送信できます。");
+            syncDlBox();
+            syncModelPill();
+            showToast("「" + m.name + "」を読み込みました");
+          }).catch(function (e) {
+            dlStartBtn.disabled = false;
+            dlBar.classList.remove("show");
+            dlStatus.textContent = webllmErrorMessage(e);
+            showToast("読み込みに失敗しました");
+          });
+        });
+        dlDeleteBtn.addEventListener("click", function () {
+          var m = currentModel();
+          if (m.route !== "webllm") return;
+          if (webllm.engine && webllm.loadedId === m.id) {
+            try { webllm.engine.unload(); } catch (e) {}
+            webllm.engine = null;
+            webllm.loadedId = null;
+          }
+          dlDeleteBtn.disabled = true;
+          loadWebllmLib().then(function (lib) {
+            return lib.deleteModelAllInfoInCache(m.id);
+          }).then(function () {
+            dlDeleteBtn.disabled = false;
+            dlStatus.textContent = "「" + m.name + "」の保存データを削除しました。次回使うときは再ダウンロードが必要です。";
+            syncDlBox();
+            syncModelPill();
+            showToast("保存データを削除しました");
+          }).catch(function (e) {
+            dlDeleteBtn.disabled = false;
+            dlStatus.textContent = "削除に失敗しました: " + (e && e.message ? e.message : String(e));
+          });
+        });
+
+        function syncLocalStatus() {
+          var el = document.getElementById("localStatus");
+          if (!el) return;
+          if (!webgpuSupported()) {
+            el.textContent = "状態: このブラウザは WebGPU に対応していないため、内蔵モデルは使えません。";
+          } else if (webllm.loadedId) {
+            el.textContent = "状態: WebGPU対応。「" + findModel("webllm", webllm.loadedId).name + "」を読み込み済みです。";
+          } else {
+            el.textContent = "状態: WebGPU対応。モデル選択画面で内蔵モデルを選んでダウンロードすれば使えます。";
+          }
+        }
+
+        /* ================= API calls ================= */
+        function endpointFor(route) {
+          return route === "pollinations"
+            ? "https://text.pollinations.ai/openai"
+            : "https://openrouter.ai/api/v1/chat/completions";
+        }
+
+        function apiErrorMessage(status, bodyText, route) {
+          var detail = "";
+          try {
+            var j = JSON.parse(bodyText);
+            if (j && j.error) detail = j.error.message || j.error.code || "";
+            if (!detail && j && j.message) detail = j.message;
+          } catch (e) { detail = bodyText ? bodyText.slice(0, 160) : ""; }
+          if (status === 402) {
+            return "無料経路の間隔制限に達しました（HTTP 402）。少し時間をおいてから「再送信する」を押してください。急ぐ場合は、ブラウザ内蔵モデル（通信不要）やOpenRouterのモデルが使えます。" + (detail ? "\n詳細: " + detail : "");
+          }
+          if (status === 429) {
+            return "レート制限に達しました（混雑中）。少し時間をおいてから「再送信する」を押してください。無料経路は間隔制限があるため、連続送信すると止まりやすいです。" + (detail ? "\n詳細: " + detail : "");
+          }
+          if (status === 401 || status === 403) {
+            return "認証エラーです（HTTP " + status + "）。OpenRouterのAPIキーが正しいか、設定から確認してください。キー不要の「OpenAI Fast」なら今すぐ話せます。" + (detail ? "\n詳細: " + detail : "");
+          }
+          if (status === 404) {
+            return "モデルが見つかりませんでした（HTTP 404）。そのモデルは提供終了・ID変更の可能性があります。別のモデルで試してください。" + (detail ? "\n詳細: " + detail : "");
+          }
+          return "送信に失敗しました（HTTP " + status + "）。時間をおいて再送信するか、別のモデルを試してください。" + (detail ? "\n詳細: " + detail : "");
+        }
+
+        /* ================= Browser-local models (WebLLM / WebGPU) =================
+           The library is an ES module, so it is loaded lazily with a dynamic
+           import the first time a local model is used. Models are downloaded
+           once into the browser's cache and then run fully on-device. */
+        var WEBLLM_CDN = "https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.79/+esm";
+        var webllm = { lib: null, libPromise: null, engine: null, loadedId: null, loadingId: null, loadPromise: null };
+
+        function webgpuSupported() {
+          return typeof navigator !== "undefined" && "gpu" in navigator;
+        }
+        function loadWebllmLib() {
+          if (webllm.lib) return Promise.resolve(webllm.lib);
+          if (!webllm.libPromise) {
+            webllm.libPromise = import(WEBLLM_CDN).then(function (m) {
+              webllm.lib = m;
+              return m;
+            }).catch(function (e) {
+              webllm.libPromise = null;
+              throw e;
+            });
+          }
+          return webllm.libPromise;
+        }
+        function webllmErrorMessage(e) {
+          var msg = e && e.message ? String(e.message) : String(e || "");
+          var short = msg.slice(0, 220);
+          if (!webgpuSupported() || /webgpu/i.test(msg)) {
+            return "このブラウザ・端末では WebGPU が使えないため、ブラウザ内蔵モデルを実行できません。対応ブラウザ（最新の Chrome / Edge、Safari 26 以降など）で開くか、キー不要の「OpenAI Fast」を使ってください。" + (short ? "\n詳細: " + short : "");
+          }
+          if (/cache|quota|storage|space/i.test(msg)) {
+            return "モデルの保存に失敗しました。ブラウザの空き容量が不足している可能性があります。モデル選択画面で不要なモデルの保存データを削除してから、再送信してください。" + (short ? "\n詳細: " + short : "");
+          }
+          if (/fetch|network|load/i.test(msg)) {
+            return "モデル本体のダウンロードに失敗しました。ネット接続を確認して、再送信してください。ダウンロードは途中から再開される場合があります。" + (short ? "\n詳細: " + short : "");
+          }
+          return "ブラウザ内蔵モデルの読み込み／生成に失敗しました。対応ブラウザ（WebGPU対応）で、空き容量に余裕がある状態で再送信してください。" + (short ? "\n詳細: " + short : "");
+        }
+        function ensureWebllmEngine(model, onProgress) {
+          if (webllm.engine && webllm.loadedId === model.id) return Promise.resolve(webllm.engine);
+          if (webllm.loadPromise) {
+            var again = function () { return ensureWebllmEngine(model, onProgress); };
+            return webllm.loadPromise.then(again, again);
+          }
+          webllm.loadingId = model.id;
+          syncModelPill();
+          var p = loadWebllmLib().then(function (lib) {
+            return lib.CreateMLCEngine(model.id, {
+              initProgressCallback: function (pr) {
+                if (onProgress) onProgress(Math.round((pr.progress || 0) * 100), pr.text || "");
+              }
+            });
+          }).then(function (engine) {
+            if (webllm.engine && webllm.engine !== engine) {
+              try { webllm.engine.unload(); } catch (e) {}
+            }
+            webllm.engine = engine;
+            webllm.loadedId = model.id;
+            webllm.loadingId = null;
+            webllm.loadPromise = null;
+            syncModelPill();
+            return engine;
+          }).catch(function (e) {
+            webllm.loadingId = null;
+            webllm.loadPromise = null;
+            syncModelPill();
+            throw e;
+          });
+          webllm.loadPromise = p;
+          return p;
+        }
+        function callWebLLM(model, apiMessages, onDelta, signal, onProgress) {
+          return ensureWebllmEngine(model, onProgress).then(function (engine) {
+            if (signal && signal.aborted) {
+              var ae = new Error("aborted");
+              ae.name = "AbortError";
+              throw ae;
+            }
+            var aborted = false;
+            if (signal && signal.addEventListener) {
+              signal.addEventListener("abort", function () {
+                aborted = true;
+                try { engine.interruptGenerate(); } catch (e) {}
+              });
+            }
+            return engine.chat.completions.create({
+              messages: apiMessages,
+              stream: true,
+              temperature: 0.7
+            }).then(function (stream) {
+              var it = stream[Symbol.asyncIterator]();
+              var full = "";
+              function step() {
+                return it.next().then(function (r) {
+                  if (r.done) return full;
+                  if (aborted) {
+                    var ae2 = new Error("aborted");
+                    ae2.name = "AbortError";
+                    throw ae2;
+                  }
+                  var piece = "";
+                  try { piece = r.value.choices[0].delta.content || ""; } catch (e) {}
+                  if (piece) { full += piece; onDelta(full); }
+                  return step();
+                });
+              }
+              return step();
+            });
+          }).catch(function (e) {
+            if (e && e.name === "AbortError") throw e;
+            var err = new Error("webllm");
+            err.userMessage = webllmErrorMessage(e);
+            throw err;
+          });
+        }
+
+        /* ---- Pollinations transport ----
+           The legacy POST /openai endpoint on text.pollinations.ai became
+           unreliable after Pollinations migrated its auth (Safari reports
+           the failure only as "Load failed"), so the keyless route uses
+           the simple GET endpoint, which needs no CORS preflight and is
+           verified working. Conversation history is flattened into one
+           prompt text. If the user saved a Pollinations key, the new API
+           (gen.pollinations.ai) is tried first and GET is the fallback. */
+        function timedFetch(url, opts, signal, timeoutMs) {
+          var ctl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+          if (!ctl) {
+            var o0 = {}; for (var k0 in opts) o0[k0] = opts[k0];
+            if (signal) o0.signal = signal;
+            return fetch(url, o0);
+          }
+          var timedOut = false;
+          function onAbort() { try { ctl.abort(); } catch (e) {} }
+          if (signal) {
+            if (signal.aborted) onAbort();
+            else if (signal.addEventListener) signal.addEventListener("abort", onAbort);
+          }
+          var timer = setTimeout(function () { timedOut = true; onAbort(); }, timeoutMs);
+          var o = {}; for (var k in opts) o[k] = opts[k];
+          o.signal = ctl.signal;
+          return fetch(url, o).then(function (r) {
+            clearTimeout(timer);
+            return r;
+          }, function (e) {
+            clearTimeout(timer);
+            if (timedOut && !(signal && signal.aborted)) {
+              var err = new Error("timeout");
+              err.timedOut = true;
+              throw err;
+            }
+            throw e;
+          });
+        }
+        function waitMs(ms, signal) {
+          return new Promise(function (resolve, reject) {
+            var done = false;
+            var t = setTimeout(function () { done = true; resolve(); }, ms);
+            if (signal && signal.addEventListener) {
+              signal.addEventListener("abort", function () {
+                if (done) return;
+                clearTimeout(t);
+                var e = new Error("aborted");
+                e.name = "AbortError";
+                reject(e);
+              });
+            }
+          });
+        }
+        function flattenPrompt(apiMessages) {
+          if (apiMessages.length === 1) return apiMessages[0].content;
+          var prompt = apiMessages.map(function (m) {
+            return (m.role === "user" ? "User" : "Assistant") + ": " + m.content;
+          }).join("\n\n") + "\n\nAssistant:";
+          if (prompt.length > 6000) prompt = prompt.slice(prompt.length - 6000);
+          return prompt;
+        }
+        function httpErrorFrom(resp, route) {
+          return resp.text().then(function (t) {
+            var err = new Error("HTTP " + resp.status);
+            err.status = resp.status;
+            err.userMessage = apiErrorMessage(resp.status, t, route);
+            throw err;
+          });
+        }
+        /* Set when the latest Pollinations reply arrived via the allorigins
+           proxy fallback, so the UI can disclose that the conversation
+           passed through a third-party server. */
+        var pollinationsViaProxy = false;
+        var ALLORIGINS_RAW = "https://api.allorigins.win/raw?url=";
+
+        function errDetail(e) {
+          if (!e) return "unknown error";
+          if (e.timedOut) return "タイムアウト（制限時間内に応答なし）";
+          var name = e.name ? e.name + ": " : "";
+          return name + (e.message || String(e));
+        }
+        function buildPollinationsUrl(model, apiMessages) {
+          /* Newlines in the URL path make text.pollinations.ai return 404,
+             so the flattened prompt is joined with spaces instead. */
+          var prompt = flattenPrompt(apiMessages).replace(/\s*\n\s*/g, " ").replace(/  +/g, " ").trim();
+          var seed = Math.floor(Math.random() * 999999) + 1;
+          return "https://text.pollinations.ai/" + encodeURIComponent(prompt) +
+            "?model=" + encodeURIComponent(model.id) + "&seed=" + seed;
+        }
+        function fetchText(url, signal, timeoutMs) {
+          return timedFetch(url, { method: "GET" }, signal, timeoutMs).then(function (resp) {
+            if (!resp.ok) return httpErrorFrom(resp, "pollinations");
+            return resp.text();
+          });
+        }
+        function callPollinationsGet(model, apiMessages, onDelta, signal) {
+          pollinationsViaProxy = false;
+          var url = buildPollinationsUrl(model, apiMessages);
+          var directErr = null;
+          function attempt(isRetry) {
+            return fetchText(url, signal, 120000).then(function (t) {
+              var text = (t || "").trim();
+              if (text) onDelta(text);
+              return text;
+            }).catch(function (e) {
+              if (e && e.name === "AbortError") throw e;
+              if (e && e.userMessage) throw e; /* HTTP error (402/429/...): the server answered, so no proxy fallback */
+              if (!isRetry && !(signal && signal.aborted)) {
+                showToast("接続に失敗しました。自動でもう一度試しています…");
+                return waitMs(2000, signal).then(function () { return attempt(true); });
+              }
+              directErr = e;
+              /* Network-level failure (e.g. Safari "Load failed" when the
+                 page is opened as a local file, or an intermediary blocks
+                 the host). Last resort: the public allorigins CORS proxy.
+                 It is unreliable, and the prompt passes through a
+                 third-party server; both facts are disclosed to the user. */
+              showToast("直接接続できないため、予備のプロキシ経由で試しています…");
+              return fetchText(ALLORIGINS_RAW + encodeURIComponent(url), signal, 90000).then(function (t) {
+                var text = (t || "").trim();
+                if (!text) throw new Error("empty response");
+                pollinationsViaProxy = true;
+                showToast("プロキシ（allorigins）経由で送信しました。会話内容は第三者サーバーを経由しています");
+                onDelta(text);
+                return text;
+              }).catch(function (pe) {
+                if (pe && pe.name === "AbortError") throw pe;
+                var pDetail = (pe && pe.status) ? "HTTP " + pe.status : errDetail(pe);
+                var err = new Error("network");
+                err.userMessage = "Pollinationsへの通信に失敗しました（全ての経路で失敗）。\n" +
+                  "・直接GET（2回試行）: " + errDetail(directErr) + "\n" +
+                  "・予備プロキシ（allorigins）: " + pDetail + "\n" +
+                  "予備プロキシは不安定な公開サービスのため、失敗自体は珍しくありません。直接GETまで失敗している場合は、このページの開き方（ローカルファイルなど）やネットワーク側で text.pollinations.ai への接続が塞がれている可能性があります。設定の「接続テスト」で経路ごとの診断ができます。ブラウザ内蔵モデル（通信不要）やOpenRouterのモデルも試してください。";
+                throw err;
+              });
+            });
+          }
+          return attempt(false);
+        }
+        function callPollinationsGen(model, apiMessages, onDelta, signal) {
+          return timedFetch("https://gen.pollinations.ai/v1/chat/completions", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Authorization": "Bearer " + settings.pollinationsKey },
+            body: JSON.stringify({ model: model.id, messages: apiMessages, stream: false })
+          }, signal, 120000).then(function (resp) {
+            if (!resp.ok) return httpErrorFrom(resp, model.route);
+            return resp.json().then(function (j) {
+              var text = "";
+              try { text = j.choices[0].message.content || ""; } catch (e) {}
+              if (text) onDelta(text);
+              return text;
+            });
+          }).catch(function (e) {
+            if (e && e.name === "AbortError") throw e;
+            if (e && e.userMessage) throw e;
+            var err = new Error("network");
+            err.userMessage = "Pollinations（新API）への通信に失敗しました。（" + (e && e.message ? e.message : "network error") + "）";
+            throw err;
+          });
+        }
+        function callPollinations(model, apiMessages, onDelta, signal) {
+          if (!settings.pollinationsKey) return callPollinationsGet(model, apiMessages, onDelta, signal);
+          return callPollinationsGen(model, apiMessages, onDelta, signal).catch(function (e) {
+            if (e && e.name === "AbortError") throw e;
+            showToast("新APIで失敗したため、キーなしのGET経路で送信します");
+            return callPollinationsGet(model, apiMessages, onDelta, signal);
+          });
+        }
+
+        /* Streaming chat completion (OpenRouter); onDelta(textSoFar) is called as tokens arrive.
+           Resolves with the full text. Throws an Error with .userMessage on failure. */
+        function callChatAPI(model, apiMessages, onDelta, signal, onProgress) {
+          if (model.route === "webllm") return callWebLLM(model, apiMessages, onDelta, signal, onProgress);
+          if (model.route === "pollinations") return callPollinations(model, apiMessages, onDelta, signal);
+          var headers = { "Content-Type": "application/json" };
+          if (model.route === "openrouter") {
+            headers["Authorization"] = "Bearer " + settings.orKey;
+            headers["X-Title"] = "Muse Chat Page";
+          }
+          var payload = { model: model.id, messages: apiMessages, stream: true };
+          return fetch(endpointFor(model.route), {
+            method: "POST",
+            headers: headers,
+            body: JSON.stringify(payload),
+            signal: signal
+          }).then(function (resp) {
+            if (!resp.ok) {
+              return resp.text().then(function (t) {
+                var err = new Error("HTTP " + resp.status);
+                err.userMessage = apiErrorMessage(resp.status, t, model.route);
+                throw err;
+              });
+            }
+            var ct = resp.headers.get("content-type") || "";
+            if (!resp.body || ct.indexOf("event-stream") < 0) {
+              return resp.json().then(function (j) {
+                var text = "";
+                try { text = j.choices[0].message.content || ""; } catch (e) {}
+                if (text) onDelta(text);
+                return text;
+              });
+            }
+            var reader = resp.body.getReader();
+            var decoder = new TextDecoder("utf-8");
+            var buffer = "";
+            var full = "";
+            function pump() {
+              return reader.read().then(function (r) {
+                if (r.done) return full;
+                buffer += decoder.decode(r.value, { stream: true });
+                var lines = buffer.split("\n");
+                buffer = lines.pop();
+                lines.forEach(function (line) {
+                  line = line.trim();
+                  if (line.indexOf("data:") !== 0) return;
+                  var data = line.slice(5).trim();
+                  if (data === "[DONE]") return;
+                  try {
+                    var j = JSON.parse(data);
+                    var d = j.choices && j.choices[0] && j.choices[0].delta;
+                    var piece = (d && (d.content || "")) || "";
+                    if (piece) { full += piece; onDelta(full); }
+                  } catch (e) {}
+                });
+                return pump();
+              });
+            }
+            return pump();
+          }).catch(function (e) {
+            if (e && e.name === "AbortError") throw e;
+            if (e && e.userMessage) throw e;
+            var err = new Error("network");
+            err.userMessage = "通信に失敗しました。ネット接続を確認して、再送信してください。（" + (e && e.message ? e.message : "network error") + "）";
+            throw err;
+          });
+        }
+
+        /* ================= Sending ================= */
+        function setGenerating(on) {
+          generating = on;
+          sendIcon.style.display = on ? "none" : "";
+          stopIcon.style.display = on ? "" : "none";
+          sendBtn.classList.toggle("stop", on);
+          sendBtn.setAttribute("aria-label", on ? "生成を止める" : "送信");
+          updateSend();
+        }
+        function stopGeneration() {
+          if (abortCtl) { try { abortCtl.abort(); } catch (e) {} }
+        }
+
+        function showTyping() {
+          var row = document.createElement("div");
+          row.className = "msg assistant";
+          row.id = "typingRow";
+          var av = document.createElement("div");
+          av.className = "avatar";
+          av.setAttribute("aria-hidden", "true");
+          av.innerHTML = starSvg(15);
+          var body = document.createElement("div");
+          body.className = "body";
+          var t = document.createElement("div");
+          t.className = "typing";
+          t.setAttribute("aria-label", "応答を待っています");
+          t.innerHTML = "<span></span><span></span><span></span>";
+          body.appendChild(t);
+          row.appendChild(av);
+          row.appendChild(body);
+          thread.appendChild(row);
+          scrollToBottom(true);
+          return row;
+        }
+
+        function contextMessages(chat) {
+          var list = chat.messages.filter(function (m) { return m.role === "user" || m.role === "assistant"; });
+          list = list.slice(-20);
+          return list.map(function (m) { return { role: m.role, content: m.text }; });
+        }
+
+        function runGeneration(chat) {
+          var model = currentModel();
+          if (model.route === "openrouter" && !settings.orKey) {
+            var e0 = { role: "error", time: nowTime(),
+              text: "OpenRouterのAPIキーが未設定のため、このモデルでは送信できません。設定（⚙ APIキー設定）からキーを貼るか、キー不要の「OpenAI Fast」（Pollinations）を選んでください。" };
+            chat.messages.push(e0);
+            thread.appendChild(messageEl(e0));
+            scrollToBottom(true);
+            openSettings();
+            return;
+          }
+          if (model.route === "webllm" && !webgpuSupported()) {
+            var e1 = { role: "error", time: nowTime(),
+              text: "このブラウザは WebGPU に対応していないため、ブラウザ内蔵モデルは実行できません。最新の Chrome / Edge などで開くか、キー不要の「OpenAI Fast」（Pollinations）を選んでください。" };
+            chat.messages.push(e1);
+            thread.appendChild(messageEl(e1));
+            scrollToBottom(true);
+            return;
+          }
+          setGenerating(true);
+          abortCtl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+          var typingRow = showTyping();
+          var loadNoteEl = null;
+          if (model.route === "webllm" && webllm.loadedId !== model.id) {
+            loadNoteEl = document.createElement("div");
+            loadNoteEl.className = "load-note";
+            loadNoteEl.textContent = "ブラウザ内蔵モデル「" + model.name + "」を準備しています…";
+            var tBody = typingRow.querySelector(".body");
+            if (tBody) tBody.appendChild(loadNoteEl);
+          }
+          var replyMsg = null;
+          var contentEl = null;
+          var stick = true;
+
+          function ensureReplyRow() {
+            if (replyMsg) return;
+            if (typingRow.parentNode) typingRow.remove();
+            replyMsg = { role: "assistant", text: "", time: nowTime(), model: model.name + (model.route === "pollinations" && pollinationsViaProxy ? "（プロキシ経由）" : "") };
+            chat.messages.push(replyMsg);
+            var el = messageEl(replyMsg);
+            contentEl = el.querySelector(".content");
+            thread.appendChild(el);
+          }
+
+          callChatAPI(model, contextMessages(chat), function (textSoFar) {
+            ensureReplyRow();
+            replyMsg.text = textSoFar;
+            if (contentEl) contentEl.textContent = textSoFar;
+            if (stick || isNearBottom()) scrollToBottom(false);
+          }, abortCtl ? abortCtl.signal : undefined, function (pct, text) {
+            if (loadNoteEl) loadNoteEl.textContent = "モデル読み込み中 " + pct + "%" + (text ? "（" + text + "）" : "");
+            setDlProgress(pct, text);
+          }).then(function (full) {
+            if (typingRow.parentNode) typingRow.remove();
+            if (!replyMsg) {
+              replyMsg = { role: "assistant", text: full || "（空の返答が返ってきました。別のモデルで試してください）", time: nowTime(), model: model.name + (model.route === "pollinations" && pollinationsViaProxy ? "（プロキシ経由）" : "") };
+              chat.messages.push(replyMsg);
+              thread.appendChild(messageEl(replyMsg));
+            } else if (!replyMsg.text) {
+              replyMsg.text = "（空の返答が返ってきました。別のモデルで試してください）";
+              if (contentEl) contentEl.textContent = replyMsg.text;
+            }
+            touchRecent(model);
+            scrollToBottom(true);
+          }).catch(function (err) {
+            if (typingRow.parentNode) typingRow.remove();
+            if (err && err.name === "AbortError") {
+              if (replyMsg && replyMsg.text) {
+                replyMsg.text += "\n\n（生成を停止しました）";
+                if (contentEl) contentEl.textContent = replyMsg.text;
+              } else {
+                showToast("生成を停止しました");
+              }
+              return;
+            }
+            if (replyMsg && !replyMsg.text) {
+              var idx = chat.messages.indexOf(replyMsg);
+              if (idx >= 0) chat.messages.splice(idx, 1);
+              var rows = thread.querySelectorAll(".msg.assistant");
+              var lastRow = rows[rows.length - 1];
+              if (lastRow) lastRow.remove();
+            }
+            var em = { role: "error", time: nowTime(), text: (err && err.userMessage) || "送信に失敗しました。再送信してください。" };
+            chat.messages.push(em);
+            thread.appendChild(messageEl(em));
+            scrollToBottom(true);
+          }).then(function () {
+            setGenerating(false);
+            abortCtl = null;
+            input.focus();
+          });
+        }
+
+        function sendCurrent() {
+          if (generating) return;
+          var text = input.value.trim();
+          if (!text) return;
+          var chat = activeChat();
+          if (!chat) { newChat(); chat = activeChat(); }
+          var empty = thread.querySelector(".empty");
+          if (empty) empty.remove();
+          var msg = { role: "user", text: text, time: nowTime() };
+          chat.messages.push(msg);
+          if (chat.messages.filter(function (m) { return m.role === "user"; }).length === 1) {
+            chat.title = text.length > 26 ? text.slice(0, 26) + "…" : text;
+            renderChatList();
+          }
+          thread.appendChild(messageEl(msg));
+          input.value = "";
+          autoGrow();
+          updateSend();
+          scrollToBottom(true);
+          runGeneration(chat);
+        }
+
+        function retryLast() {
+          if (generating) return;
+          var chat = activeChat();
+          if (!chat) return;
+          var hasUser = chat.messages.some(function (m) { return m.role === "user"; });
+          if (!hasUser) { showToast("再送信できるメッセージがありません"); return; }
+          runGeneration(chat);
+        }
+
+        /* ================= Composer behavior ================= */
+        function autoGrow() {
+          input.style.height = "auto";
+          input.style.height = Math.min(input.scrollHeight, 176) + "px";
+        }
+        function updateSend() {
+          if (generating) { sendBtn.disabled = false; return; }
+          sendBtn.disabled = input.value.trim().length === 0;
+        }
+        input.addEventListener("input", function () { autoGrow(); updateSend(); });
+        input.addEventListener("keydown", function (e) {
+          if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
+            e.preventDefault();
+            sendCurrent();
+          }
+        });
+        form.addEventListener("submit", function (e) {
+          e.preventDefault();
+          if (generating) { stopGeneration(); return; }
+          sendCurrent();
+        });
+
+        /* ================= Sidebar / mobile ================= */
+        function openSidebarMobile() { sidebar.classList.add("open"); scrim.classList.add("show"); }
+        function closeSidebarMobile() { sidebar.classList.remove("open"); scrim.classList.remove("show"); }
+        document.getElementById("menuBtn").addEventListener("click", openSidebarMobile);
+        document.getElementById("sidebarClose").addEventListener("click", closeSidebarMobile);
+        scrim.addEventListener("click", closeSidebarMobile);
+        document.getElementById("newChatBtn").addEventListener("click", function () { newChat(); closeSidebarMobile(); });
+        document.getElementById("newChatBtnMobile").addEventListener("click", function () { newChat(); });
+
+        document.addEventListener("keydown", function (e) {
+          if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+            e.preventDefault();
+            newChat();
+          }
+          if (e.key === "Escape") { closeSidebarMobile(); closePicker(); closeSettings(); }
+        });
+
+        /* ================= Theme ================= */
+        var themeLabel = document.getElementById("themeLabel");
+        function currentTheme() {
+          var t = document.documentElement.getAttribute("data-theme");
+          if (t) return t;
+          return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        }
+        function syncThemeLabel() {
+          themeLabel.textContent = currentTheme() === "dark" ? "ライトモードに切り替え" : "ダークモードに切り替え";
+        }
+        document.getElementById("themeBtn").addEventListener("click", function () {
+          var next = currentTheme() === "dark" ? "light" : "dark";
+          document.documentElement.setAttribute("data-theme", next);
+          settings.theme = next;
+          saveSettings();
+          syncThemeLabel();
+        });
+        syncThemeLabel();
+
+        /* ================= Download this page as a single HTML file ================= */
+        document.getElementById("downloadBtn").addEventListener("click", function () {
+          var clone = document.documentElement.cloneNode(true);
+          var t = clone.querySelector("#thread");
+          if (t) t.innerHTML = "";
+          var pb = clone.querySelector("#pickerBackdrop");
+          if (pb) pb.classList.remove("open");
+          var sb = clone.querySelector("#settingsBackdrop");
+          if (sb) sb.classList.remove("open");
+          var html = "<!doctype html>\n" + clone.outerHTML;
+          var blob = new Blob([html], { type: "text/html;charset=utf-8" });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement("a");
+          a.href = url;
+          a.download = "muse-chat.html";
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+          showToast("HTMLファイルを保存しました");
+        });
+
+        /* ================= Init ================= */
+        syncKeyDot();
+        syncModelPill();
+        syncPickerTabs();
+        newChat();
+        autoGrow();
+        updateSend();
+      })();
+    </script>
+  </body>
+</html>
